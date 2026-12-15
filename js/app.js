@@ -69,18 +69,25 @@ function quiz(c,body){ const ABC=['A','B','C','D']; let done=0,score=0; const N=
 /* ---------- 動畫影片播放器 ---------- */
 function makePlayer(host,c,label){ const v=c.vid, S=v.S, N=S.length; let i=-1, playing=false, timer=null, voice=true, speed=1, alive=true, token=0;
   const synth=(()=>{ try{ return window.speechSynthesis||null; }catch(e){ return null; } })();
+  let VD=(window.VOICE||{})[c.id]||null; let au=null, tick=null; const canVoice=!!(VD||synth);
   host.innerHTML=`<div class="player paused"><div class="ttl"><span class="ep">${bookOf(c).name} ${label||''}</span>${v.title}<span style="flex:1"></span><span class="tm" style="color:#c9d3f5;font-size:14px;font-weight:400">共 ${N} 幕</span></div>
     <div class="stage">${figHtml(v.fig)}<div class="cover"><div class="pb">▶</div><h3>${v.title}</h3><div>點一下開始播放 · 共 ${N} 幕</div></div></div>
     <div class="sub"><span class="no">字幕</span><span class="tx">按下 ▶ 播放，動畫會一步一步畫出來，旁白會說明每一步。</span></div>
     <div class="bar">${S.map((_,k)=>`<i data-k="${k}"></i>`).join('')}</div>
-    <div class="ctl"><button class="main" data-a="play">▶ 播放</button><button data-a="prev">⏮ 上一幕</button><button data-a="next">下一幕 ⏭</button><button data-a="re">↺ 重播</button><span class="sp"></span><button data-a="voice">${synth?'🔊 旁白：開':'🔇 此裝置無旁白'}</button><button data-a="speed">速度 1×</button></div></div>`;
+    <div class="ctl"><button class="main" data-a="play">▶ 播放</button><button data-a="prev">⏮ 上一幕</button><button data-a="next">下一幕 ⏭</button><button data-a="re">↺ 重播</button><span class="sp"></span><button data-a="voice">${canVoice?'🔊 旁白：開':'🔇 此裝置無旁白'}</button><button data-a="speed">速度 1×</button></div></div>`;
   const root=host.firstChild, sub=root.querySelector('.sub .tx'), no=root.querySelector('.sub .no'), bars=[...root.querySelectorAll('.bar i')], cover=root.querySelector('.cover'), pbtn=root.querySelector('[data-a=play]');
   const plain=t=>t.replace(/<[^>]+>/g,'').replace(/[（(][^）)]*[）)]/g,m=>m.length>14?'':m);
-  const stopAll=()=>{ clearTimeout(timer); token++; try{ synth&&synth.cancel(); }catch(e){} };
+  const stopAll=()=>{ clearTimeout(timer); clearInterval(tick); token++; try{ synth&&synth.cancel(); }catch(e){} if(au){ try{ au.pause(); }catch(e){} } };
   function show(k){ stopAll(); i=Math.max(0,Math.min(N-1,k)); cover.classList.add('hidden'); applyScene(root,v.fig,i,true);
-    sub.innerHTML=S[i]; no.textContent=`第 ${i+1}／${N} 幕`; const txt=plain(S[i]); const dur=Math.max(4.5,txt.length*0.27)/speed;
+    sub.innerHTML=S[i]; no.textContent=`第 ${i+1}／${N} 幕`; const txt=plain(S[i]); const dur=(VD?VD.d[i]+0.5:Math.max(4.5,txt.length*0.27))/speed;
     bars.forEach((b,j)=>{ b.className=j<i?'past':j===i?'now':''; b.style.setProperty('--dur',dur+'s'); if(j===i){ b.style.animation='none'; void b.offsetWidth; b.style.animation=''; } });
     if(!playing) return; const my=++token; const nextStep=()=>{ if(!alive||my!==token||!playing) return; if(i<N-1) show(i+1); else { playing=false; ui(); sub.innerHTML=S[i]+'　<b>🎉 影片結束，按「↺ 重播」可以再看一次。</b>'; } };
+    if(voice&&VD){ if(!au){ au=new Audio(VD.f); au.preload='auto'; au.onerror=()=>{ VD=null; au=null; clearInterval(tick); if(playing) show(i); }; }
+      const A=au, st=VD.o[i], en=st+VD.d[i], t0=Date.now(); A.playbackRate=speed;
+      const seek=()=>{ if(my!==token) return; try{ if(Math.abs(A.currentTime-st)>0.35) A.currentTime=st; }catch(e){} };
+      if(A.readyState>=1) seek(); else A.addEventListener('loadedmetadata',seek,{once:true});
+      try{ const pr=A.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){}
+      tick=setInterval(()=>{ if(my!==token){ clearInterval(tick); return; } if(A.ended||A.currentTime>=en+0.2||Date.now()-t0>dur*1000+9000){ clearInterval(tick); if(i>=N-1){ try{ A.pause(); }catch(e){} } nextStep(); } },80); return; }
     timer=setTimeout(nextStep,dur*1000+(voice&&synth?2500:300));
     if(voice&&synth){ try{ const u=new SpeechSynthesisUtterance(txt); u.lang='zh-TW'; u.rate=Math.min(1.6,1.0*speed); const vs=synth.getVoices().filter(x=>/zh[-_]TW|cmn-Hant|zh-Hant/i.test(x.lang)); if(vs[0]) u.voice=vs[0];
         u.onend=()=>{ if(my!==token) return; clearTimeout(timer); timer=setTimeout(nextStep,700); }; synth.speak(u); }catch(e){} } }
@@ -89,10 +96,10 @@ function makePlayer(host,c,label){ const v=c.vid, S=v.S, N=S.length; let i=-1, p
   cover.onclick=play;
   root.querySelector('.ctl').onclick=e=>{ const a=e.target.dataset.a; if(!a) return;
     if(a==='play') playing?pause():play(); else if(a==='prev') show(i-1); else if(a==='next') show(i+1); else if(a==='re'){ playing=true; ui(); show(0); }
-    else if(a==='voice'){ if(!synth) return; voice=!voice; e.target.textContent=voice?'🔊 旁白：開':'🔇 旁白：關'; if(!voice){ try{ synth.cancel(); }catch(_){} } if(playing) show(i); }
+    else if(a==='voice'){ if(!canVoice) return; voice=!voice; e.target.textContent=voice?'🔊 旁白：開':'🔇 旁白：關'; if(!voice){ try{ synth&&synth.cancel(); }catch(_){} if(au){ try{ au.pause(); }catch(_){} } } if(playing) show(i); }
     else if(a==='speed'){ speed=speed===1?1.3:speed===1.3?0.8:1; e.target.textContent='速度 '+speed+'×'; if(playing) show(i); } };
   root.querySelector('.bar').onclick=e=>{ if(e.target.dataset.k!=null) show(+e.target.dataset.k); };
-  return {kill(){ alive=false; stopAll(); }, show, n:N};
+  return {kill(){ alive=false; stopAll(); au=null; }, show, n:N};
 }
 
 /* ---------- PDF 考卷 ---------- */
