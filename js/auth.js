@@ -1,4 +1,5 @@
 /* ===== 登入：中文全名＋Email，由 Google 試算表名單驗證，並記錄每次登入 ===== */
+(function(){try{const st=document.createElement('style');st.textContent='.lcard input{color:#1f2a44!important;-webkit-text-fill-color:#1f2a44!important;caret-color:#1f2a44;color-scheme:light}.lcard input::placeholder{color:#9a927f!important;-webkit-text-fill-color:#9a927f!important;opacity:1}.lcard input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fffdf7 inset!important}';document.head.appendChild(st);}catch(e){}})();
 const CFG=window.SITE_CONFIG||{}, AKEY='rdciv-user';
 let USER=null; try{ USER=JSON.parse(localStorage.getItem(AKEY)||'null'); }catch(e){}
 const escH=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
