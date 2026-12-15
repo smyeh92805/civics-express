@@ -10,13 +10,13 @@ function whoBar(){ const el=document.getElementById('who'); if(!el) return; el.i
 function loginPage(msg){ whoBar(); const note=CFG.preview?'':(!CFG.sheetUrl?'<div class="lnote">⚠️ 尚未設定試算表後台，暫時無法登入。</div>':'');
   app.innerHTML=`<div class="login"><div class="card lcard"><div class="lemo">⚖️</div><h2>歡迎來到皇家大衛公民速通站</h2><p class="lsub">請輸入報名時登記的 <b>中文全名</b> 和 <b>Email</b>，在名單內的同學才能進入。</p>
   <form onsubmit="return doLogin(event)" autocomplete="on"><label>中文全名<input id="lgName" type="text" maxlength="20" placeholder="例如：王小明" autocomplete="name" required></label>
-  <label>Email<input id="lgEmail" type="email" maxlength="100" placeholder="例如：student@example.com" autocomplete="email" inputmode="email" required></label>
+  <label>Email<input id="lgEmail" type="text" maxlength="100" placeholder="例如：student@example.com" autocomplete="email" inputmode="email" required></label>
   <div class="lerr" id="lgErr">${msg?escH(msg):''}</div><button class="btn" id="lgBtn" type="submit">登入</button></form>${note}
   <p class="lfoot">登入時間與裝置會記錄在老師的名單後台。</p></div></div>`; const n=document.getElementById('lgName'); if(n) try{ n.focus(); }catch(e){} }
 async function doLogin(ev){ ev.preventDefault(); const err=document.getElementById('lgErr'), btn=document.getElementById('lgBtn');
   const name=document.getElementById('lgName').value.replace(/[\s　]+/g,''), email=document.getElementById('lgEmail').value.trim().toLowerCase();
   if(!/^[㐀-鿿·‧]{2,10}$/.test(name)){ err.textContent='請輸入中文全名（2 個字以上，不要用英文或暱稱）。'; return false; }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ err.textContent='Email 格式不正確，請再檢查一次。'; return false; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)&&!/^[a-z0-9]{6,30}$/.test(email)){ err.textContent='Email 格式不正確，請再檢查一次。'; return false; }
   if(CFG.preview){ setUser({name,email}); return false; }
   if(!CFG.sheetUrl){ err.textContent='尚未設定試算表後台，暫時無法登入。'; return false; }
   btn.disabled=true; btn.textContent='核對名單中…'; err.textContent='';
